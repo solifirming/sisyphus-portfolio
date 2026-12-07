@@ -1,0 +1,13 @@
+title: "星夜像素生日礼"
+category: "节日工坊"
+summary: "最早的像素风生日配置站：自定义寿星昵称与岁数等级，按下开关即可开启星夜暖光生日惊喜。"
+status: "已上线"
+url: "https://bday.srzf.asia"
+cover: "/media/builds/bday.webp"
+order: 5
+year: "2025"
+techStack:
+  - "静态网页"
+  - "像素动效"
+notes: "用像素边框与点阵星空构建怀旧掌机开机仪式感，也是后续「节日主题工坊」的直接原型。"
+featured: false

@@ -1,0 +1,15 @@
+title: "Remotion 代码自动剪辑：留声黑胶 9:16 宣传片"
+date: "2026-11"
+topic: "Remotion 自动化"
+summary: "结合 EP5 工作流实验，用 React + Remotion 写死动画时间轴直接渲染 9:16 竖屏成片。"
+cover: "/media/douyin/vinyl-promo-cover.webp"
+previewVideo: "/media/douyin/vinyl-promo-preview.mp4"
+tools:
+  - "Remotion"
+  - "React"
+  - "FFmpeg"
+duration: "00:23"
+highlights:
+  - "代码驱动剪辑"
+  - "零时间轴手动拼接"
+featured: false

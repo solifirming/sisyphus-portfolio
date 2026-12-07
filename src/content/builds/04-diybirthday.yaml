@@ -1,0 +1,13 @@
+title: "节日主题工坊"
+category: "节日工坊"
+summary: "支持生日庆典、中秋、七夕、新春、圣诞狂欢与纪念感恩 6 套主题的复古像素专属网站生成器，配对应主题音乐。"
+status: "已上线"
+url: "https://diybirthday.srzf.asia"
+cover: "/media/builds/diybirthday.webp"
+order: 4
+year: "2026"
+techStack:
+  - "Cloudflare Pages"
+  - "Cloudflare KV"
+notes: "将最早的生日像素站抽象为可切换节日配色、8-bit 曲目与文案模板的 DIY 工坊，填入收礼人称呼即可生成独立链接。"
+featured: false

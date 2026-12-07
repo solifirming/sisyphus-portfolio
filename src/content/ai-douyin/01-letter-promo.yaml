@@ -1,0 +1,16 @@
+title: "《回忆来信》三关解谜拆信宣传片"
+date: "2026-11"
+topic: "微产品实战"
+summary: "展示三道暗号解谜、拍立得解锁到火漆蜡封拆信完整动线的 9:16 竖屏宣传短片。"
+cover: "/media/douyin/letter-promo-cover.webp"
+previewVideo: "/media/douyin/letter-promo-preview.mp4"
+projectUrl: "https://letter.srzf.asia"
+tools:
+  - "竖屏实录"
+  - "FFmpeg"
+  - "字幕拆条"
+duration: "00:33"
+highlights:
+  - "三关解谜拆信"
+  - "无登录直达演示"
+featured: true

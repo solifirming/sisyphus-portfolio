@@ -1,0 +1,204 @@
+---
+import { getCollection } from 'astro:content';
+import MuseSubpageShell from '../components/MuseSubpageShell.astro';
+
+const rawQuotes = (await getCollection('literature')).filter((e) => e.data.type === 'quote');
+
+const featuredQuotes = rawQuotes
+  .filter((e) => Boolean(e.data.featured))
+  .sort((a, b) => {
+    if (a.data.date === '10.27') return -1;
+    if (b.data.date === '10.27') return 1;
+    return a.id.localeCompare(b.id);
+  });
+
+const allQuotes = [...featuredQuotes, ...rawQuotes.filter((e) => !e.data.featured).sort((a, b) => a.id.localeCompare(b.id))];
+
+const getMonth = (dateStr: string) => {
+  const m = parseInt(dateStr.split('.')[0] || '0', 10);
+  return Number.isFinite(m) && m >= 1 && m <= 12 ? `${m}月` : '其他';
+};
+
+const monthList = Array.from(new Set(allQuotes.map((q) => getMonth(q.data.date)))).sort(
+  (a, b) => parseInt(a, 10) - parseInt(b, 10)
+);
+const monthCounts = Object.fromEntries(
+  monthList.map((m) => [m, allQuotes.filter((q) => getMonth(q.data.date) === m).length])
+);
+
+const stagePayload = (featuredQuotes.length ? featuredQuotes : allQuotes.slice(0, 12)).map((q) => ({
+  content: `「${q.data.content}」`,
+  source: q.data.source ?? `每日词话 · ${q.data.date}`,
+}));
+---
+
+<MuseSubpageShell
+  active="literature"
+  sectionCode="SECTION 04"
+  title="文学"
+  enTitle="Daily Excerpts"
+  lead="《每日词话》私人阅读摘抄簿全文归档：上方收束 12 条精选摘录，下方按月份与关键词索引全部真实摘抄条目。"
+  pageTitle="04 文学 · SISYPHUS"
+>
+  <div class="subhead-stats" slot="meta">
+    <span>摘抄总条目 <b>{allQuotes.length}</b></span>
+    <span>首页精选 <b>{featuredQuotes.length}</b></span>
+    <span>收录跨度 <b>12 个月</b></span>
+  </div>
+
+  <!-- 分块一：随机/顺序翻阅抽签台 -->
+  {
+    stagePayload.length > 0 && (
+      <section class="lit-stage" aria-label="每日词话随手翻一页">
+        <blockquote id="litStageQuote">{stagePayload[0].content}</blockquote>
+        <p class="src" id="litStageSource">{stagePayload[0].source}</p>
+        <div class="qnav" style="margin-top: 24px; display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <button class="fbtn is-active" id="litNextBtn" type="button">换一句摘录</button>
+          <button class="fbtn" id="litRandBtn" type="button">随机翻一页</button>
+          <span class="subsec-count" id="litStageIdx">1 / {stagePayload.length}</span>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- 分块二：12 条精选主题摘抄 -->
+  <section class="subsec" aria-label="十二条精选摘录">
+    <div class="subsec-headbar">
+      <p class="head">SELECTED · 十二条精选摘录</p>
+      <span class="subsec-count">{featuredQuotes.length} 条精选（与主页底栏同步）</span>
+    </div>
+    <div class="lit-featured-grid">
+      {
+        featuredQuotes.map((entry) => (
+          <article class="lit-card">
+            <span class="d">{entry.data.date}</span>
+            <blockquote>「{entry.data.content}」</blockquote>
+            <p class="src">{entry.data.source ?? `每日词话 · ${entry.data.date}`}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 分块三：全部《每日词话》按月归档流 -->
+  <section class="subsec" aria-label="每日词话全部归档">
+    <div class="subsec-headbar">
+      <p class="head">ARCHIVE · 每日词话全量档案（按月份筛选或关键词检索）</p>
+      <span class="subsec-count" id="litArchiveCount">显示 {allQuotes.length} / {allQuotes.length} 条摘抄</span>
+    </div>
+
+    <div class="filter-bar" id="litFilterBar" style="margin-bottom: 18px;">
+      <input
+        class="lit-search"
+        id="litSearchInput"
+        type="search"
+        placeholder="检索原文或日期（如 自由 / 孤独 / 10.27）"
+        aria-label="检索每日词话原文"
+      />
+      <button class="fbtn is-active" type="button" data-month="all" aria-pressed="true">
+        全部 <span class="fnum">{allQuotes.length}</span>
+      </button>
+      {
+        monthList.map((m) => (
+          <button class="fbtn" type="button" data-month={m} aria-pressed="false">
+            {m} <span class="fnum">{monthCounts[m]}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div id="litArchiveList">
+      {
+        allQuotes.map((entry) => {
+          const d = entry.data;
+          const m = getMonth(d.date);
+          return (
+            <article class="excerpt" data-month={m} data-search={`${d.date} ${d.content} ${d.source ?? ''}`.toLowerCase()}>
+              <span class="d">{d.date} · {m}</span>
+              <blockquote>「{d.content}」</blockquote>
+              <p class="src">{d.source ?? `每日词话 · ${d.date}`}</p>
+            </article>
+          );
+        })
+      }
+    </div>
+
+    <p class="fineprint">
+      公众号「思有九」长文索引暂留白，当前仅收录《每日词话》私人阅读摘抄。
+    </p>
+  </section>
+
+  <script is:inline define:vars={{ stagePayload }}>
+    (function () {
+      // 抽签台切句
+      var qEl = document.getElementById('litStageQuote');
+      var sEl = document.getElementById('litStageSource');
+      var idxEl = document.getElementById('litStageIdx');
+      var nextBtn = document.getElementById('litNextBtn');
+      var randBtn = document.getElementById('litRandBtn');
+      var cur = 0;
+
+      function showQuote(n) {
+        if (!Array.isArray(stagePayload) || !stagePayload.length || !qEl) return;
+        cur = (n + stagePayload.length) % stagePayload.length;
+        var item = stagePayload[cur];
+        qEl.textContent = item.content;
+        if (sEl) sEl.textContent = item.source;
+        if (idxEl) idxEl.textContent = (cur + 1) + ' / ' + stagePayload.length;
+      }
+
+      if (nextBtn) nextBtn.addEventListener('click', function () { showQuote(cur + 1); });
+      if (randBtn) {
+        randBtn.addEventListener('click', function () {
+          if (stagePayload.length <= 1) return;
+          var pick = cur;
+          while (pick === cur) pick = Math.floor(Math.random() * stagePayload.length);
+          showQuote(pick);
+        });
+      }
+
+      // 月份与关键词过滤
+      var bar = document.getElementById('litFilterBar');
+      var list = document.getElementById('litArchiveList');
+      var input = document.getElementById('litSearchInput');
+      var countEl = document.getElementById('litArchiveCount');
+      if (!bar || !list) return;
+      var items = Array.from(list.querySelectorAll('.excerpt'));
+      var btns = bar.querySelectorAll('.fbtn[data-month]');
+      var activeMonth = 'all';
+
+      function applyFilter() {
+        var kw = (input && input.value ? input.value : '').trim().toLowerCase();
+        var visible = 0;
+        items.forEach(function (el) {
+          var m = el.getAttribute('data-month');
+          var hay = el.getAttribute('data-search') || '';
+          var matchMonth = activeMonth === 'all' || m === activeMonth;
+          var matchKw = !kw || hay.indexOf(kw) !== -1;
+          var show = matchMonth && matchKw;
+          el.hidden = !show;
+          if (show) visible += 1;
+        });
+        if (countEl) {
+          countEl.textContent = '显示 ' + visible + ' / ' + items.length + ' 条摘抄';
+        }
+      }
+
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeMonth = btn.getAttribute('data-month') || 'all';
+          btns.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          applyFilter();
+        });
+      });
+
+      if (input) {
+        input.addEventListener('input', applyFilter);
+      }
+    })();
+  </script>
+</MuseSubpageShell>

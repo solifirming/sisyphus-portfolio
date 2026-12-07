@@ -1,0 +1,13 @@
+title: "心动说明书"
+category: "互动测试"
+summary: "用 18 个生活片段，读懂你在爱里的相处节奏与亲密距离，3 分钟无需登录生成 8 种原创恋爱人格「心动说明书」。"
+status: "已上线"
+url: "https://heart-manual.srzf.asia"
+cover: "/media/builds/heart-manual.webp"
+order: 3
+year: "2026"
+techStack:
+  - "HTML/CSS"
+  - "Canvas 长图导出"
+notes: "采用深午夜蓝配薄荷绿丝带爱心塑造私密对话氛围，从爱意表达、亲密距离、沟通节奏三轴拆解结果并支持长图保存。"
+featured: false

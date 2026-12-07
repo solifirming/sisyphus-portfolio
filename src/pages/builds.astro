@@ -1,0 +1,163 @@
+---
+import { getCollection } from 'astro:content';
+import MuseSubpageShell from '../components/MuseSubpageShell.astro';
+import { mediaUrl } from '../utils/media';
+
+const builds = (await getCollection('builds')).sort((a, b) => a.data.order - b.data.order);
+
+const categories = ['心意礼物', '互动测试', '节日工坊'] as const;
+const categoryCounts = Object.fromEntries(
+  categories.map((cat) => [cat, builds.filter((b) => b.data.category === cat).length])
+);
+---
+
+<MuseSubpageShell
+  active="builds"
+  sectionCode="SECTION 01"
+  title="造物"
+  enTitle="Builds & Gift Web"
+  lead="五个独立运行的轻量微产品站点：围绕解谜拆信、牛皮纸手账、恋爱人格测试与像素节日生成而做，全部运行在零服务器月租边缘栈。"
+  pageTitle="01 造物 · SISYPHUS"
+>
+  <div class="subhead-stats" slot="meta">
+    <span>已上线站点 <b>{builds.length}</b></span>
+    <span>心意礼物 <b>{categoryCounts['心意礼物'] ?? 0}</b></span>
+    <span>互动测试 <b>{categoryCounts['互动测试'] ?? 0}</b></span>
+    <span>节日工坊 <b>{categoryCounts['节日工坊'] ?? 0}</b></span>
+  </div>
+
+  <!-- 分块一：分类筛选 -->
+  <section class="subsec" aria-label="造物分类筛选">
+    <div class="subsec-headbar">
+      <p class="head">FILTER · 按形式筛选</p>
+      <span class="subsec-count" id="buildCount">显示 {builds.length} / {builds.length} 个站点</span>
+    </div>
+    <div class="filter-bar" id="buildFilterBar">
+      <button class="fbtn is-active" type="button" data-filter="all" aria-pressed="true">
+        全部 <span class="fnum">{builds.length}</span>
+      </button>
+      {
+        categories.map((cat) => (
+          <button class="fbtn" type="button" data-filter={cat} aria-pressed="false">
+            {cat} <span class="fnum">{categoryCounts[cat] ?? 0}</span>
+          </button>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 分块二：已上线站点展陈卡片 -->
+  <section class="subsec" aria-label="造物作品展陈">
+    <p class="head">EXHIBITS · 作品分块展陈</p>
+    <div class="build-grid" id="buildGrid">
+      {
+        builds.map((entry, idx) => {
+          const d = entry.data;
+          const domain = d.url.replace(/^https?:\/\//, '');
+          return (
+            <article
+              class={`build-card${idx === 0 ? ' is-lead' : ''}`}
+              data-category={d.category}
+            >
+              <div class="build-cover">
+                <img
+                  src={mediaUrl(d.cover)}
+                  alt={`${d.title} 线上界面实拍`}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                />
+              </div>
+              <div class="build-body">
+                <div class="build-meta">
+                  <span class="bno">{String(d.order).padStart(2, '0')}</span>
+                  <span class="bcat">{d.category}</span>
+                  <span>{d.year} · {d.status}</span>
+                </div>
+                <h2>{d.title}</h2>
+                <p class="build-summary">{d.summary}</p>
+                <div class="stack-tags">
+                  {d.techStack.map((tech) => <span>{tech}</span>)}
+                </div>
+                {d.notes && (
+                  <details class="note-fold">
+                    <summary>展开制作手记</summary>
+                    <p>{d.notes}</p>
+                  </details>
+                )}
+                <div class="build-foot">
+                  <span class="build-domain">{domain}</span>
+                  <a
+                    class="btn-visit"
+                    href={d.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    访问站点
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- 分块三：快速索引清单 -->
+  <section class="subsec" aria-label="站点快速索引">
+    <p class="head">INDEX · 线上直达索引</p>
+    {
+      builds.map((entry) => {
+        const d = entry.data;
+        return (
+          <a
+            class="srow"
+            href={d.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="no">{String(d.order).padStart(2, '0')}</span>
+            <span class="main">
+              <span class="name">{d.title}</span>
+              <span class="desc">{d.url.replace(/^https?:\/\//, '')}</span>
+            </span>
+            <span class="tag">{d.category}</span>
+            <span class="go">访问</span>
+          </a>
+        );
+      })
+    }
+  </section>
+
+  <script is:inline>
+    (function () {
+      var bar = document.getElementById('buildFilterBar');
+      var grid = document.getElementById('buildGrid');
+      var countEl = document.getElementById('buildCount');
+      if (!bar || !grid) return;
+      var btns = bar.querySelectorAll('.fbtn');
+      var cards = grid.querySelectorAll('.build-card');
+      var total = cards.length;
+
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var filter = btn.getAttribute('data-filter') || 'all';
+          btns.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          var visible = 0;
+          cards.forEach(function (card) {
+            var cat = card.getAttribute('data-category');
+            var show = filter === 'all' || cat === filter;
+            card.hidden = !show;
+            if (show) visible += 1;
+          });
+          if (countEl) {
+            countEl.textContent = '显示 ' + visible + ' / ' + total + ' 个站点';
+          }
+        });
+      });
+    })();
+  </script>
+</MuseSubpageShell>

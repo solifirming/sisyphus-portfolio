@@ -1,0 +1,13 @@
+title: "我们的时光 · 手作风琴本"
+category: "心意礼物"
+summary: "一折一页，都是关于你。模拟实体黑卡与牛皮纸风琴相册，提供封面与 8 个内页自由排版、照片上传及一键生成收礼预览链接。"
+status: "已上线"
+url: "https://accordion-memory.srzf.asia"
+cover: "/media/builds/accordion-memory.webp"
+order: 2
+year: "2026"
+techStack:
+  - "Cloudflare Pages"
+  - "Vercel Blob"
+notes: "围绕实体手感做了牛皮纸封面、和纸胶带与逐页翻折节奏，先在浏览器本地自动保存草稿，再生成轻量分享口令。"
+featured: false

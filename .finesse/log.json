@@ -1,0 +1,21 @@
+{
+  "builds": [
+    {
+      "timestamp": "2026-12-04T16:19:30+08:00",
+      "page": "/",
+      "register": "brand",
+      "axes": {
+        "A_palette": "warm-espresso+industrial-orange",
+        "B_type": "900-sans-serif+mono",
+        "C_layout": "muse-dark-workbench",
+        "D_engine": "css+rAF-observer",
+        "E_material": "matte-dark-console"
+      },
+      "dials": {
+        "SOUL": 9,
+        "SPECTACLE": 5,
+        "DENSITY": 6
+      }
+    }
+  ]
+}

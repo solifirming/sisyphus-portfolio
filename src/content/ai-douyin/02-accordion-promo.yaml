@@ -1,0 +1,16 @@
+title: "《手作风琴本》十页纸质风琴相册短片"
+date: "2026-11"
+topic: "DIY 定制演示"
+summary: "以真实牛皮纸折页展开节奏，演示十个内页排版与收礼预览口令生成过程。"
+cover: "/media/douyin/accordion-promo-cover.webp"
+previewVideo: "/media/douyin/accordion-promo-preview.mp4"
+projectUrl: "https://accordion-memory.srzf.asia"
+tools:
+  - "屏幕实录"
+  - "语音字幕"
+  - "FFmpeg"
+duration: "00:39"
+highlights:
+  - "10 页折叠动效"
+  - "配音与竖屏封面"
+featured: true

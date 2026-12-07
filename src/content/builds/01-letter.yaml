@@ -1,0 +1,14 @@
+title: "回忆来信"
+category: "心意礼物"
+summary: "把三段共同回忆变成三道只有彼此才懂的暗号谜题，解开每道暗号展开一张拍立得照片，闯过三关后才能拆开火漆蜡封读到最后的心里话。"
+status: "已上线"
+url: "https://letter.srzf.asia"
+cover: "/media/builds/letter.webp"
+order: 1
+year: "2026"
+techStack:
+  - "Cloudflare Pages"
+  - "Cloudflare KV"
+  - "原生前端"
+notes: "以暖燕麦纸、陶红蜡封与森林绿按钮营造信笺仪式感；基于 Cloudflare Pages 与 KV 保存加密来信与照片碎片，支持无登录分享直达。"
+featured: true

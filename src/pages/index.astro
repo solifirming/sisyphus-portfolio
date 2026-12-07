@@ -1,0 +1,740 @@
+---
+import { getCollection } from 'astro:content';
+import MuseDarkLayout from '../layouts/MuseDarkLayout.astro';
+import { ISSUE, SECTIONS, SITE_DOMAIN } from '../config/site';
+import { mediaUrl } from '../utils/media';
+
+const buildsEntries = (await getCollection('builds')).sort((a, b) => a.data.order - b.data.order);
+const amvEntries = await getCollection('amvs');
+const coverAmv = amvEntries.find((e) => e.data.featured)?.data ?? amvEntries[0]?.data;
+
+const litEntries = await getCollection('literature');
+const featuredOnly = litEntries.filter((e) => e.data.type === 'quote' && e.data.featured);
+const quotes = (featuredOnly.length ? featuredOnly : litEntries.filter((e) => e.data.type === 'quote').slice(0, 12))
+  .sort((a, b) => {
+    if (a.data.date === '10.27') return -1;
+    if (b.data.date === '10.27') return 1;
+    return Number(Boolean(b.data.featured)) - Number(Boolean(a.data.featured));
+  });
+
+const quotePayload = quotes.map((q) => ({
+  q: `「${q.data.content}」`,
+  s: q.data.source ?? `每日词话 · ${q.data.date}`,
+}));
+
+const initialQuote = quotePayload[0];
+
+const PREVIEW_META: Record<string, { title: string; sub: string; img?: string }> = {
+  '/builds': {
+    title: '5 个已上线站点',
+    sub: '回忆来信 · 风琴本 · 心动说明书 · 节日工坊 · 星夜像素',
+    img: mediaUrl('/media/builds/letter.webp'),
+  },
+  '/ai': {
+    title: '零号造物局 ZERO MAKER',
+    sub: '订阅 7 · 累计播放 580 · EP1–EP5 与 Shorts',
+    img: mediaUrl('/media/amvs/march-lion-music-cover.webp'),
+  },
+  '/acg': {
+    title: '漫剪 × 3 · 画作 × 20',
+    sub: '所以我放弃了音乐 / Fighter / 四叠半 SOS 720p 有声放映',
+    img: mediaUrl('/media/muse/violet-night-16x9.webp'),
+  },
+  '/literature': {
+    title: '每日词话摘抄簿',
+    sub: '10.27 德米安：鸟要挣脱出壳（精选 12 / 全部 230 条）',
+  },
+};
+
+const WORKS_WALL = [
+  { label: '回忆来信', alt: false, img: '/media/builds/letter.webp', cat: '造物站点', name: '回忆来信', desc: '三关解谜拆信礼物站 · letter.srzf.asia', href: 'https://letter.srzf.asia', ext: true },
+  { label: '手作风琴本', alt: true, img: '/media/builds/accordion-memory.webp', cat: '造物站点', name: '我们的时光 · 手作风琴本', desc: '十页牛皮纸手作相册 DIY 定制站 · accordion-memory.srzf.asia', href: 'https://accordion-memory.srzf.asia', ext: true },
+  { label: '心动说明书', alt: false, img: '/media/builds/heart-manual.webp', cat: '互动测试', name: '心动说明书', desc: '18 个生活片段恋爱人格测评（8 种人格）· heart-manual.srzf.asia', href: 'https://heart-manual.srzf.asia', ext: true },
+  { label: '节日主题工坊', alt: true, img: '/media/builds/diybirthday.webp', cat: '节日工坊', name: '节日主题工坊', desc: '8-bit 像素风六节日专属网站生成器 · diybirthday.srzf.asia', href: 'https://diybirthday.srzf.asia', ext: true },
+  { label: '星夜像素生日礼', alt: false, img: '/media/builds/bday.webp', cat: '节日工坊', name: '星夜像素生日礼', desc: '复古像素星空门扉生日配置站 · bday.srzf.asia', href: 'https://bday.srzf.asia', ext: true },
+  { label: '留声黑胶 9:16', alt: true, img: '/media/douyin/vinyl-promo-cover.webp', cat: '抖音 AI 实战', name: 'Remotion 代码自动剪辑：留声黑胶 9:16', desc: 'React + Remotion 代码渲染 9:16 竖屏宣传片 · 00:23', href: '/ai#clip-03-vinyl-promo', ext: false },
+  { label: 'EP1 · 文字转动画', alt: true, img: '/media/yt/ep1.webp', cat: 'AI 频道', name: 'EP1 · AI 文字转手绘动画实验', desc: '零号造物局首期视频 · 2026-11-10 · 播放 40', href: 'https://www.youtube.com/watch?v=NvzQ3DUnrGs', ext: true },
+  { label: 'EP2 · 生日网页', alt: false, img: '/media/yt/ep2.webp', cat: 'AI 频道', name: 'EP2 · 用 AI 做了个生日网页，真有人下单吗？', desc: '零号造物局 · 2026-11-18 · 播放 39', href: 'https://www.youtube.com/watch?v=8eugnrFW7tQ', ext: true },
+  { label: 'EP3 · Claude 退款', alt: true, img: '/media/yt/ep3.webp', cat: 'AI 频道', name: 'EP3 · Claude Pro 退款全记录', desc: '零号造物局 · 2026-11-22 · 播放 292', href: 'https://www.youtube.com/watch?v=jKXVTfoDNw4', ext: true },
+  { label: 'EP4 · 跨 AI 记忆库', alt: false, img: '/media/yt/ep4.webp', cat: 'AI 频道', name: 'EP4 · 跨 AI 总是失忆？GitHub 私有记忆库', desc: '零号造物局 · 2026-11-25 · 播放 23', href: 'https://www.youtube.com/watch?v=oRud65T-9PY', ext: true },
+  { label: 'EP5 · AI 微产品流', alt: true, img: '/media/yt/ep5.webp', cat: 'AI 频道', name: 'EP5 · 一个人怎么做微产品？', desc: 'AI 写网页 + 口令交付 + 自动剪辑宣传片 · 2026-11-30', href: 'https://www.youtube.com/watch?v=3fzwywQYL1k', ext: true },
+  { label: 'Shorts · 演示短片', alt: false, img: '/media/yt/shorts.webp', cat: 'AI 频道', name: 'YouTube Shorts · 轻量化演示短片', desc: '零号造物局竖屏短片 · 播放 200', href: 'https://www.youtube.com/watch?v=0zwdKawXJsA', ext: true },
+  { label: '所以我放弃了音乐', alt: false, img: '/media/amvs/march-lion-music-cover.webp', cat: '二次元漫剪', name: '漫剪 · 三月的狮子：所以我放弃了音乐', desc: 'Yorushika × 三月的狮子 AMV · 720p 有声放映 · 01:07', href: '/acg#amv-march-lion-music', ext: false },
+  { label: '三月的狮子 Fighter', alt: true, img: '/media/amvs/march-lion-fighter-cover.webp', cat: '二次元漫剪', name: '漫剪 · 三月的狮子：Fighter', desc: 'BUMP OF CHICKEN × 三月的狮子 AMV · 720p 有声放映 · 01:03', href: '/acg#amv-march-lion-fighter', ext: false },
+  { label: '四叠半 SOS', alt: false, img: '/media/amvs/tatami-sos-cover.webp', cat: '二次元漫剪', name: '漫剪 · 四叠半 SOS', desc: '四叠半神话大系 AMV · 720p 有声放映 · 00:41', href: '/acg#amv-tatami-sos', ext: false },
+  { label: '回忆来信 33s', alt: false, img: '/media/douyin/letter-promo-cover.webp', cat: '抖音 AI 实战', name: '《回忆来信》三关解谜拆信宣传片', desc: '9:16 竖屏成品短片演示 · 00:33', href: '/ai#clip-01-letter-promo', ext: false },
+  { label: '风琴本 39s', alt: true, img: '/media/douyin/accordion-promo-cover.webp', cat: '抖音 AI 实战', name: '《手作风琴本》十页纸质风琴相册短片', desc: '9:16 竖屏配音字幕版宣传片 · 00:39', href: '/ai#clip-02-accordion-promo', ext: false },
+  { label: '生日链接 20s', alt: false, img: '/media/douyin/birthday-link-promo-cover.webp', cat: '抖音 AI 实战', name: '生日那天收到一个链接 · 像素祝福短片', desc: '开箱视角竖屏成品短片 · 00:20', href: '/ai#clip-04-birthday-link-promo', ext: false },
+  { label: '薇尔莉特调色', alt: false, img: '/media/artworks/thumbs/01-violet-color.webp', cat: '二次元画廊', name: '薇尔莉特 · 光影调色', desc: '板绘作品集 · 光影氛围与冷暖调色尝试', href: '/acg#art-01-violet-color', ext: false },
+  { label: '三笠 · 夕光调色', alt: true, img: '/media/artworks/thumbs/03-mikasa-color.webp', cat: '二次元画廊', name: '三笠 · 夕光调色版', desc: '板绘作品集 · 侧光层次与背景氛围统一', href: '/acg#art-03-mikasa-color', ext: false },
+  { label: '芙莉莲', alt: false, img: '/media/artworks/thumbs/05-frieren.webp', cat: '二次元画廊', name: '芙莉莲', desc: '板绘作品集 · 人物神态与发丝细节习作', href: '/acg#art-05-frieren', ext: false },
+  { label: '孤独摇滚合照', alt: true, img: '/media/artworks/thumbs/06-bocchi-group.webp', cat: '二次元画廊', name: '孤独摇滚 · 结束乐队合照', desc: '板绘作品集 · 四人构图与服饰色彩搭配', href: '/acg#art-06-bocchi-group', ext: false },
+  { label: '原稿临摹 10.27', alt: false, img: '/media/artworks/thumbs/12-sketch-oct27.webp', cat: '原稿临摹', name: '十月二十七日 · 原稿临摹', desc: '黑白线稿 · 纸面与线条结构临摹记录', href: '/acg#art-12-sketch-oct27', ext: false },
+  { label: '每日词话<br />230 条摘抄', alt: true, img: '', cat: '文学摘抄', name: '每日词话摘抄簿（全 230 条）', desc: '涵盖 12 个月私人阅读摘抄，支持按月与关键词检索', href: '/literature', ext: false },
+].map((w) => ({ ...w, img: w.img ? mediaUrl(w.img) : '' }));
+---
+
+<MuseDarkLayout title={`${ISSUE.publication} 深夜造物台 · ZERO MAKER`}>
+  <!-- 顶部工业橙 ticker -->
+  <div class="ticker" aria-hidden="true">
+    <span><span class="live-dot"></span>ZERO MAKER · LIVE DESK</span>
+    <span class="mid">杭州 HANGZHOU</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+
+  <div class="page">
+    <div id="view-home">
+      <!-- 胶囊导航 -->
+      <div class="navrow">
+        <div class="pills">
+          <a class="pill brand" href="#top">◐ {ISSUE.publication}</a>
+          <a class="pill" href="#studios">目录 Menu</a>
+        </div>
+        <span class="note">个人数字花园 · 作品编目</span>
+      </div>
+
+      <!-- Hero 首屏舞台 -->
+      <section class="hero" id="top">
+        <span class="plus" style="top: 6%; left: 6%;" aria-hidden="true">+</span>
+        <span class="plus" style="top: 10%; right: 9%;" aria-hidden="true">+</span>
+        <span class="plus" style="top: 30%; left: 13%;" aria-hidden="true">+</span>
+        <span class="plus" style="top: 34%; right: 15%;" aria-hidden="true">+</span>
+        <span class="plus" style="top: 18%; left: 28%;" aria-hidden="true">+</span>
+        <span class="plus" style="top: 22%; right: 29%;" aria-hidden="true">+</span>
+        <span class="plus" style="top: 44%; left: 44%;" aria-hidden="true">+</span>
+        <span class="plus" style="top: 4%; right: 40%;" aria-hidden="true">+</span>
+
+        <h1>从零开始<br />把想法变成作品</h1>
+        <p class="sub">零号造物局 ZERO MAKER：一个人用 AI 与代码做的全部东西，都在这里。</p>
+        <a class="cta" href="#wall">
+          <span>进入造物间</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M8 3v10M4.5 9.5 8 13l3.5-3.5" />
+          </svg>
+        </a>
+
+        <!-- 主视觉播放器（真实 720p 无声循环预览 + 点击暂停/继续 + 中央徽章 + 实时进度条） -->
+        {
+          coverAmv && (
+            <div class="stage">
+              <div class="player">
+                <div class="bar">
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="title">所以我放弃了音乐 · {coverAmv.anime} AMV</span>
+                </div>
+                <div
+                  class="stage-media"
+                  id="playerMedia"
+                  role="button"
+                  tabindex="0"
+                  aria-label="暂停或继续放映预览"
+                >
+                  <video
+                    id="playerVideo"
+                    autoplay
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                    poster={mediaUrl(coverAmv.cover)}
+                  >
+                    <source src={mediaUrl(coverAmv.previewVideo)} type="video/mp4" />
+                  </video>
+                  <span class="pbadge" id="playerBadge" aria-hidden="true">
+                    <span class="ic-pause"><i></i><i></i></span>
+                    <span class="ic-play"></span>
+                  </span>
+                </div>
+                <div class="controls">
+                  <button
+                    class="playbtn"
+                    id="playerBtn"
+                    type="button"
+                    aria-label="暂停或继续"
+                    aria-pressed="true"
+                  >
+                    ❚❚
+                  </button>
+                  <span class="track"><span class="fill" id="progressFill"></span></span>
+                  <button
+                    class="mutebtn"
+                    id="playerMuteBtn"
+                    type="button"
+                    aria-label="开启或关闭声音"
+                    aria-pressed="false"
+                  >
+                    开启声音
+                  </button>
+                  <span class="ptime">
+                    <b id="playTime">00:00</b> / <span id="playDur">{coverAmv.duration ?? '01:07'}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          )
+        }
+      </section>
+
+      <!-- 数据台 -->
+      <section class="desk" id="data" aria-label="频道数据台">
+        <div>
+          <p class="head">CHANNEL DATA · 零号造物局</p>
+          <div class="counters">
+            <div class="counter">
+              <div class="num" id="cntSubs" data-count="7">7</div>
+              <div class="lab">订阅者</div>
+            </div>
+            <div class="counter">
+              <div class="num" id="cntViews" data-count="580">580</div>
+              <div class="lab">累计播放</div>
+            </div>
+            <div class="counter">
+              <div class="num" id="cntVideos" data-count="6">6</div>
+              <div class="lab">长视频</div>
+            </div>
+            <div class="counter">
+              <div class="num" data-count={String(buildsEntries.length)}>{buildsEntries.length}</div>
+              <div class="lab">造物站点</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="head">LOG · 发布记录</p>
+          <div class="log-live">
+            <span class="ldot" aria-hidden="true"></span>
+            <span class="ltxt">LIVE</span>
+          </div>
+          <p class="log-sync" id="logSync">上次同步 2026-12-03 07:31 · 公开页核查</p>
+          <div class="log-flow" id="logFlow" aria-live="off">
+            <p class="log-line" id="logLine">
+              <span class="d">2026-11-30</span>EP5 一个人怎么做微产品？ 首播
+            </p>
+          </div>
+          <div class="log-static" id="logStatic" hidden>
+            <p><span class="d">2026-11-30</span>EP5 一个人怎么做微产品？ 首播</p>
+            <p><span class="d">2026-11-25</span>EP4 跨 AI 总是失忆？ 播放 23</p>
+            <p><span class="d">2026-11-22</span>EP3 Claude 退款全记录 播放 292</p>
+            <p><span class="d">2026-11-18</span>EP2 生日网页 播放 39</p>
+            <p><span class="d">2026-11-10</span>EP1 手绘动画实验 播放 40</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 巨字段落 + 工作室目录 + 悬停浮动预览卡 -->
+      <section class="giant" id="studios">
+        <img
+          class="ghost"
+          id="ghostImg"
+          src={mediaUrl('/media/muse/violet-night-16x9.webp')}
+          alt=""
+          width="1024"
+          height="576"
+          aria-hidden="true"
+        />
+        <h2 id="giantTitle">
+          <span class="gchar">造</span><span class="gchar">物</span><span class="gchar">局</span>
+        </h2>
+        <p class="under">ZERO MAKER · 造物 / AI 频道 / 二次元 / 文学，四间工作室。</p>
+
+        <nav class="index" id="studioIndex" aria-label="四间工作室">
+          {
+            SECTIONS.map((sec) => (
+              <a href={sec.href} data-preview={sec.href}>
+                <span class="no">{sec.code}</span>
+                <span class="dot" aria-hidden="true"></span>
+                <span class="name">{sec.title}</span>
+                <span class="en">{sec.enTitle}</span>
+              </a>
+            ))
+          }
+          <div class="index-preview" id="indexPreview" aria-hidden="true">
+            <img id="ipImg" src={mediaUrl('/media/builds/letter.webp')} alt="" width="248" height="112" hidden />
+            <div class="ip-t" id="ipTitle"></div>
+            <div class="ip-s" id="ipSub"></div>
+          </div>
+        </nav>
+      </section>
+
+      <!-- 作品墙（24 格 3D 倾斜网格 + 点击展开详情） -->
+      <section class="wall-sec" id="wall" aria-label="全部作品墙">
+        <div class="whead">
+          <span class="t">全部作品 · WORKS WALL</span>
+          <span>24 PIECES</span>
+        </div>
+        <div class="wall-wrap">
+          <div class="wall">
+            {
+              WORKS_WALL.map((w, idx) => (
+                <div
+                  class={`tile${w.alt ? ' alt' : ''}${w.img ? ' img' : ''}`}
+                  data-work-idx={idx}
+                >
+                  {w.img ? (
+                    <>
+                      <img src={w.img} alt={w.name} loading="lazy" />
+                      <span class="tile-cap">{w.label}</span>
+                    </>
+                  ) : (
+                    <Fragment set:html={w.label} />
+                  )}
+                </div>
+              ))
+            }
+          </div>
+        </div>
+        <div class="wall-detail" id="wallDetail" hidden aria-live="polite">
+          <span class="wd-meta" id="wdMeta"></span>
+          <span class="wd-name" id="wdName"></span>
+          <span class="wd-desc" id="wdDesc"></span>
+          <a class="wd-go" id="wdGo" href="/builds">进入</a>
+        </div>
+      </section>
+
+      <!-- 收尾引文（每日词话真翻页） -->
+      {
+        initialQuote && (
+          <section class="quote" id="quote" aria-label="每日词话">
+            <div class="qswap" id="quoteSwap">
+              <blockquote id="quoteText">{initialQuote.q}</blockquote>
+              <p class="src" id="quoteSrc">{initialQuote.s}</p>
+            </div>
+            <div class="qnav">
+              <button class="qbtn" id="quoteBtn" type="button">换一句摘录</button>
+              <span class="qidx" id="quoteIdx">1 / {quotePayload.length}</span>
+            </div>
+          </section>
+        )
+      }
+    </div>
+  </div>
+
+  <!-- 底部工业橙 ticker -->
+  <div class="ticker" aria-hidden="true">
+    <span>{ISSUE.publication} · EST. 2026</span>
+    <span>{SITE_DOMAIN}</span>
+  </div>
+
+  <script define:vars={{ quotePayload, previewMeta: PREVIEW_META, wallPayload: WORKS_WALL }}>
+    // 实时时钟（北京时间）
+    (function () {
+      var el = document.getElementById('clock');
+      if (!el) return;
+      function tick() {
+        try {
+          el.textContent = new Date().toLocaleTimeString('zh-CN', {
+            timeZone: 'Asia/Shanghai',
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+        } catch (e) {
+          var d = new Date();
+          var p = function (n) { return (n < 10 ? '0' : '') + n; };
+          el.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+        }
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+
+    // 计数 count-up 增强动画（终值保底）
+    (function () {
+      var nums = document.querySelectorAll('[data-count]');
+      if (!nums.length) return;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function settle(el) {
+        el.textContent = String(parseInt(el.getAttribute('data-count') || '0', 10));
+      }
+      function run(el) {
+        if (el.dataset.ran) return;
+        el.dataset.ran = '1';
+        var target = parseInt(el.getAttribute('data-count') || '0', 10);
+        if (reduce || !('requestAnimationFrame' in window)) { settle(el); return; }
+        var start = null;
+        var dur = 1200;
+        function step(ts) {
+          if (!start) start = ts;
+          var t = Math.min((ts - start) / dur, 1);
+          var eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = String(Math.round(target * eased));
+          if (t < 1) requestAnimationFrame(step);
+          else settle(el);
+        }
+        requestAnimationFrame(step);
+        setTimeout(function () { settle(el); }, dur + 800);
+      }
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) { run(en.target); io.unobserve(en.target); }
+          });
+        }, { threshold: 0.2 });
+        nums.forEach(function (el) { io.observe(el); });
+      } else {
+        nums.forEach(run);
+      }
+      window.addEventListener('load', function () {
+        setTimeout(function () { nums.forEach(settle); }, 4000);
+      });
+    })();
+
+    // ===== 主页六项核心交互 =====
+    (function () {
+      var REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function fmt(s) {
+        var sec = Math.max(0, Math.floor(s));
+        var m = Math.floor(sec / 60);
+        var ss = sec % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+      }
+
+      /* 1. 主视觉播放器：真实 720p 循环视频 + 进度条 + 点击暂停/继续 + 徽章闪烁 */
+      (function () {
+        var media = document.getElementById('playerMedia');
+        var video = document.getElementById('playerVideo');
+        var fill = document.getElementById('progressFill');
+        var timeEl = document.getElementById('playTime');
+        var durEl = document.getElementById('playDur');
+        var badge = document.getElementById('playerBadge');
+        var btn = document.getElementById('playerBtn');
+        var muteBtn = document.getElementById('playerMuteBtn');
+        if (!media || !video || !fill || !timeEl) return;
+
+        var playing = !REDUCE;
+        var badgeTimer = null;
+
+        function renderState() {
+          var dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
+          var cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+          var p = dur > 0 ? Math.min(1, cur / dur) : 0;
+          fill.style.width = (p * 100).toFixed(2) + '%';
+          timeEl.textContent = fmt(cur);
+          if (durEl && Number.isFinite(video.duration) && video.duration > 0) {
+            durEl.textContent = fmt(video.duration);
+          }
+          if (!REDUCE) {
+            video.style.transform = 'scale(' + (1 + 0.05 * p).toFixed(4) + ')';
+          } else {
+            video.style.transform = 'scale(1)';
+          }
+          if (btn) {
+            btn.textContent = playing ? '❚❚' : '▶';
+            btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+          }
+        }
+
+        if (REDUCE) {
+          video.pause();
+          playing = false;
+          renderState();
+        } else {
+          video.addEventListener('timeupdate', renderState);
+          video.addEventListener('loadedmetadata', renderState);
+          var rafLoop = function () {
+            if (!video.paused) renderState();
+            requestAnimationFrame(rafLoop);
+          };
+          requestAnimationFrame(rafLoop);
+        }
+
+        function flashBadge() {
+          if (!badge) return;
+          badge.classList.remove('is-paused', 'is-playing');
+          badge.classList.add(playing ? 'is-playing' : 'is-paused');
+          badge.classList.add('show');
+          if (badgeTimer) clearTimeout(badgeTimer);
+          badgeTimer = setTimeout(function () { badge.classList.remove('show'); }, 900);
+        }
+
+        function toggle() {
+          if (video.paused) {
+            playing = true;
+            video.play().catch(function () {});
+          } else {
+            playing = false;
+            video.pause();
+          }
+          renderState();
+          flashBadge();
+        }
+
+        media.addEventListener('click', toggle);
+        media.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggle();
+          }
+        });
+        if (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            toggle();
+          });
+        }
+        function syncMute() {
+          if (!muteBtn) return;
+          var soundOn = !video.muted;
+          muteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+          muteBtn.textContent = soundOn ? '声音开' : '开启声音';
+        }
+        if (muteBtn) {
+          muteBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            video.muted = !video.muted;
+            if (!video.muted && video.volume === 0) video.volume = 0.85;
+            if (!video.muted && video.paused) {
+              playing = true;
+              video.play().catch(function () {});
+            }
+            syncMute();
+            renderState();
+          });
+        }
+        syncMute();
+        renderState();
+      })();
+
+      /* 2. 作品墙点击展开详情 */
+      (function () {
+        var tiles = document.querySelectorAll('.wall .tile');
+        var box = document.getElementById('wallDetail');
+        var metaEl = document.getElementById('wdMeta');
+        var nameEl = document.getElementById('wdName');
+        var descEl = document.getElementById('wdDesc');
+        var goEl = document.getElementById('wdGo');
+        if (!tiles.length || !box || !Array.isArray(wallPayload)) return;
+        var openIdx = -1;
+
+        function close() {
+          openIdx = -1;
+          box.hidden = true;
+          tiles.forEach(function (t) {
+            t.classList.remove('active');
+            t.setAttribute('aria-expanded', 'false');
+          });
+        }
+
+        function open(i, tile) {
+          var w = wallPayload[i];
+          if (!w) return;
+          openIdx = i;
+          if (metaEl) metaEl.textContent = '#' + String(i + 1).padStart(2, '0') + ' · ' + (w.cat || '作品编目');
+          nameEl.textContent = w.name;
+          descEl.textContent = w.desc;
+          goEl.setAttribute('href', w.href);
+          if (w.ext) {
+            goEl.setAttribute('target', '_blank');
+            goEl.setAttribute('rel', 'noopener noreferrer');
+            goEl.textContent = '前往站点';
+          } else {
+            goEl.removeAttribute('target');
+            goEl.removeAttribute('rel');
+            goEl.textContent = '进入栏目';
+          }
+          box.hidden = false;
+          tiles.forEach(function (t) {
+            t.classList.remove('active');
+            t.setAttribute('aria-expanded', 'false');
+          });
+          tile.classList.add('active');
+          tile.setAttribute('aria-expanded', 'true');
+        }
+
+        tiles.forEach(function (tile, i) {
+          tile.setAttribute('role', 'button');
+          tile.setAttribute('tabindex', '0');
+          tile.setAttribute('aria-expanded', 'false');
+          function act() {
+            if (openIdx === i) close();
+            else open(i, tile);
+          }
+          tile.addEventListener('click', act);
+          tile.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              act();
+            }
+          });
+        });
+      })();
+
+      /* 3. 数据台日志流轮播 + 静默 Worker 边缘数据增强 */
+      (function () {
+        var line = document.getElementById('logLine');
+        var flow = document.getElementById('logFlow');
+        var stat = document.getElementById('logStatic');
+        var syncEl = document.getElementById('logSync');
+        var subsEl = document.getElementById('cntSubs');
+        var vidsEl = document.getElementById('cntVideos');
+        if (!line || !flow) return;
+
+        var LOGS = [
+          { d: '2026-11-30', t: 'EP5 一个人怎么做微产品？ 首播' },
+          { d: '2026-11-25', t: 'EP4 跨 AI 总是失忆？ 播放 23' },
+          { d: '2026-11-22', t: 'EP3 Claude 退款全记录 播放 292' },
+          { d: '2026-11-18', t: 'EP2 生日网页 播放 39' },
+          { d: '2026-11-10', t: 'EP1 手绘动画实验 播放 40' },
+        ];
+
+        // 若生产环境挂载了 /api/youtube Worker，则静默拉取最新缓存增强显示（本地纯静态预览默认跳过以免产生 404）
+        var isLocalStatic =
+          (location.hostname === '127.0.0.1' || location.hostname === 'localhost') &&
+          location.search.indexOf('live=1') === -1;
+        if (!isLocalStatic) {
+          fetch('/api/youtube', { headers: { Accept: 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (!data || !Array.isArray(data.items) || !data.items.length) return;
+              if (data.subscriberCount && subsEl) subsEl.textContent = String(data.subscriberCount);
+              if (data.videoCount && vidsEl) vidsEl.textContent = String(data.videoCount);
+              if (data.syncedAt && syncEl) {
+                var stamp = String(data.syncedAt).slice(0, 16).replace('T', ' ');
+                syncEl.textContent = '边缘同步 ' + stamp + (data.stale ? ' (旧快照兜底)' : ' · KV 缓存');
+              }
+              LOGS = data.items.slice(0, 6).map(function (it) {
+                return { d: String(it.publishedAt || '').slice(0, 10), t: it.title };
+              });
+            })
+            .catch(function () {});
+        }
+
+        if (REDUCE) {
+          flow.hidden = true;
+          if (stat) stat.hidden = false;
+          return;
+        }
+
+        var idx = 0;
+        setInterval(function () {
+          line.classList.add('out');
+          setTimeout(function () {
+            idx = (idx + 1) % LOGS.length;
+            line.innerHTML = '';
+            var ds = document.createElement('span');
+            ds.className = 'd';
+            ds.textContent = LOGS[idx].d;
+            line.appendChild(ds);
+            line.appendChild(document.createTextNode(LOGS[idx].t));
+            line.classList.remove('out');
+            line.classList.add('pre');
+            void line.offsetWidth;
+            line.classList.remove('pre');
+          }, 460);
+        }, 3500);
+      })();
+
+      /* 4. 每日词话真翻页 */
+      (function () {
+        var btn = document.getElementById('quoteBtn');
+        var swap = document.getElementById('quoteSwap');
+        var txt = document.getElementById('quoteText');
+        var src = document.getElementById('quoteSrc');
+        var idxEl = document.getElementById('quoteIdx');
+        if (!btn || !txt || !src || !Array.isArray(quotePayload) || !quotePayload.length) return;
+        var i = 0;
+        function show(n) {
+          txt.textContent = quotePayload[n].q;
+          src.textContent = quotePayload[n].s;
+          if (idxEl) idxEl.textContent = (n + 1) + ' / ' + quotePayload.length;
+        }
+        btn.addEventListener('click', function () {
+          i = (i + 1) % quotePayload.length;
+          if (REDUCE || !swap) { show(i); return; }
+          swap.classList.add('out');
+          setTimeout(function () {
+            show(i);
+            swap.classList.remove('out');
+          }, 360);
+        });
+      })();
+
+      /* 5. 巨字段落视差 + 逐字落定 */
+      (function () {
+        var sec = document.querySelector('.giant');
+        var ghost = document.getElementById('ghostImg');
+        var title = document.getElementById('giantTitle');
+        if (!sec || REDUCE) return;
+        if (title) {
+          title.classList.add('prep');
+          var chars = title.querySelectorAll('.gchar');
+          chars.forEach(function (c, ci) {
+            c.style.transitionDelay = (ci * 120) + 'ms';
+          });
+          if ('IntersectionObserver' in window) {
+            var go = new IntersectionObserver(function (es) {
+              es.forEach(function (e) {
+                if (e.isIntersecting) { title.classList.add('in'); go.disconnect(); }
+              });
+            }, { threshold: 0.25 });
+            go.observe(sec);
+          } else {
+            title.classList.add('in');
+          }
+        }
+        if (ghost) {
+          var ticking = false;
+          function update() {
+            ticking = false;
+            var r = sec.getBoundingClientRect();
+            var vh = window.innerHeight || 800;
+            if (r.bottom < 0 || r.top > vh) return;
+            var centerDelta = (r.top + r.height / 2) - vh / 2;
+            var off = Math.max(-120, Math.min(120, -centerDelta * 0.36));
+            ghost.style.transform = 'translate3d(-50%, calc(-50% + ' + off.toFixed(1) + 'px), 0)';
+          }
+          window.addEventListener('scroll', function () {
+            if (!ticking) { ticking = true; requestAnimationFrame(update); }
+          }, { passive: true });
+          update();
+        }
+      })();
+
+      /* 6. 索引行悬停预览（触屏不显示） */
+      (function () {
+        var nav = document.getElementById('studioIndex');
+        var card = document.getElementById('indexPreview');
+        var tEl = document.getElementById('ipTitle');
+        var sEl = document.getElementById('ipSub');
+        var imgEl = document.getElementById('ipImg');
+        if (!nav || !card || !previewMeta || REDUCE) return;
+        if (window.matchMedia('(hover: none)').matches) return;
+
+        var links = nav.querySelectorAll('a[data-preview]');
+        function move(e) {
+          var nr = nav.getBoundingClientRect();
+          var y = e.clientY - nr.top - 60;
+          var maxY = Math.max(0, nr.height - card.offsetHeight - 8);
+          y = Math.max(4, Math.min(maxY, y));
+          card.style.transform = 'translateY(' + y + 'px)';
+        }
+
+        links.forEach(function (a) {
+          a.addEventListener('mouseenter', function (e) {
+            var key = a.getAttribute('data-preview');
+            var d = key ? previewMeta[key] : null;
+            if (!d) return;
+            tEl.textContent = d.title;
+            sEl.textContent = d.sub;
+            if (imgEl) {
+              if (d.img) {
+                imgEl.src = d.img;
+                imgEl.hidden = false;
+              } else {
+                imgEl.hidden = true;
+              }
+            }
+            card.classList.add('show');
+            move(e);
+          });
+          a.addEventListener('mousemove', move);
+        });
+        nav.addEventListener('mouseleave', function () {
+          card.classList.remove('show');
+        });
+      })();
+    })();
+  </script>
+</MuseDarkLayout>

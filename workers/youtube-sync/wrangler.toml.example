@@ -1,0 +1,26 @@
+name = "sisyphus-youtube-sync"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+routes = [
+  { pattern = "me.srzf.asia/api/*", zone_name = "srzf.asia" }
+]
+
+[triggers]
+crons = ["0 */2 * * *"]
+
+[vars]
+YOUTUBE_CHANNEL_ID = "UCgoG_ne2liQ1KRdGjuwxhRg"
+
+# 部署前请执行以下步骤（严禁将真实 ID 或密钥提交到公开仓库）：
+# 1. 登录 Cloudflare：npx wrangler login
+# 2. 创建 KV 命名空间：npx wrangler kv namespace create YOUTUBE_CACHE
+# 3. 复制此文件为 wrangler.toml 并填入上方生成的 KV id：
+# [[kv_namespaces]]
+# binding = "YOUTUBE_CACHE"
+# id = "<YOUR_KV_NAMESPACE_ID>"
+#
+# 4. 写入只读 API Key Secret（未配置时自动降级为公开 Atom RSS）：
+# npx wrangler secret put YOUTUBE_API_KEY
+#
+# 5. 发布 Worker：npx wrangler deploy

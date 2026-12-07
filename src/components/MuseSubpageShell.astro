@@ -1,0 +1,116 @@
+---
+import MuseDarkLayout from '../layouts/MuseDarkLayout.astro';
+import { ISSUE, SECTIONS, SITE_DOMAIN } from '../config/site';
+
+interface Props {
+  active: 'builds' | 'ai' | 'acg' | 'literature';
+  sectionCode: string;
+  title: string;
+  enTitle: string;
+  lead?: string;
+  pageTitle: string;
+  description?: string;
+}
+
+const { active, sectionCode, title, enTitle, lead, pageTitle, description } = Astro.props;
+
+const NAV_ITEMS = [
+  { key: 'builds', label: '造物', href: '/builds' },
+  { key: 'ai', label: 'AI 频道', href: '/ai' },
+  { key: 'acg', label: '二次元', href: '/acg' },
+  { key: 'literature', label: '文学', href: '/literature' },
+] as const;
+
+const currentIdx = NAV_ITEMS.findIndex((item) => item.key === active);
+const nextItem = NAV_ITEMS[(currentIdx + 1) % NAV_ITEMS.length];
+const nextSection = SECTIONS.find((s) => s.href === nextItem.href);
+---
+
+<MuseDarkLayout title={pageTitle} description={description}>
+  <!-- 顶部工业橙 ticker -->
+  <div class="ticker" aria-hidden="true">
+    <span><span class="live-dot"></span>ZERO MAKER · LIVE DESK</span>
+    <span class="mid">杭州 HANGZHOU</span>
+    <span class="clock" id="clock">--:--:--</span>
+  </div>
+
+  <div class="page">
+    <!-- 子页面胶囊导航 -->
+    <nav class="subnav" aria-label="栏目切换">
+      <div class="pills">
+        <a class="pill brand" href="/">◐ {ISSUE.publication}</a>
+        {
+          NAV_ITEMS.map((item) => {
+            const isCur = item.key === active;
+            return (
+              <a
+                class={`pill${isCur ? ' cur' : ''}`}
+                href={item.href}
+                aria-current={isCur ? 'page' : undefined}
+              >
+                {isCur && <span class="cdot" aria-hidden="true" />}
+                {item.label}
+              </a>
+            );
+          })
+        }
+      </div>
+      <span class="note">个人数字花园 · 作品编目</span>
+    </nav>
+
+    <!-- 子页面报头 -->
+    <header class="subhead">
+      <p class="kick">{sectionCode}</p>
+      <h1>{title}</h1>
+      <p class="en">{enTitle}</p>
+      {lead && <p class="lead">{lead}</p>}
+      <slot name="meta" />
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="subfoot">
+      <a href="/">← 回到主页封面</a>
+      <span class="subfoot-mid">ZERO MAKER · {ISSUE.publication}</span>
+      {
+        nextSection && (
+          <a href={nextSection.href}>
+            下一栏目：{nextSection.code} {nextSection.title} →
+          </a>
+        )
+      }
+    </footer>
+  </div>
+
+  <!-- 底部工业橙 ticker -->
+  <div class="ticker" aria-hidden="true">
+    <span>{ISSUE.publication} · EST. 2026</span>
+    <span>{SITE_DOMAIN}</span>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var el = document.getElementById('clock');
+      if (!el) return;
+      function tick() {
+        try {
+          el.textContent = new Date().toLocaleTimeString('zh-CN', {
+            timeZone: 'Asia/Shanghai',
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+        } catch (e) {
+          var d = new Date();
+          var p = function (n) { return (n < 10 ? '0' : '') + n; };
+          el.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+        }
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+  </script>
+</MuseDarkLayout>

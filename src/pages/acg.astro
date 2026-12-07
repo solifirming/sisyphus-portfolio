@@ -1,0 +1,353 @@
+---
+import { getCollection } from 'astro:content';
+import MuseSubpageShell from '../components/MuseSubpageShell.astro';
+import { mediaUrl } from '../utils/media';
+
+const amvEntries = (await getCollection('amvs')).sort(
+  (a, b) => Number(Boolean(b.data.featured)) - Number(Boolean(a.data.featured))
+);
+const leadAmv = amvEntries[0]?.data;
+
+const artworks = (await getCollection('artworks')).sort((a, b) =>
+  a.id.localeCompare(b.id)
+);
+
+const seriesOrder = ['作品集 · 角色绘制', '原稿临摹', '作品集 · 人体与结构练习'] as const;
+const seriesCounts = Object.fromEntries(
+  seriesOrder.map((s) => [s, artworks.filter((a) => a.data.series === s).length])
+);
+const mediumCounts = {
+  板绘: artworks.filter((a) => a.data.medium === '板绘').length,
+  黑白线稿: artworks.filter((a) => a.data.medium === '黑白线稿').length,
+  水彩手绘: artworks.filter((a) => a.data.medium === '水彩手绘').length,
+};
+
+const lightboxItems = artworks.map((entry, idx) => ({
+  index: idx,
+  title: entry.data.title,
+  series: entry.data.series ?? '个人作品集',
+  medium: entry.data.medium,
+  date: entry.data.date,
+  caption: entry.data.caption ?? '',
+  fullImage: mediaUrl(entry.data.fullImage),
+}));
+---
+
+<MuseSubpageShell
+  active="acg"
+  sectionCode="SECTION 03"
+  title="二次元"
+  enTitle="Plates & AMV Screening"
+  lead="三部已剪辑漫剪的 720p 有声放映条，加上二十幅原稿临摹与作品集角色/人体结构练习画作，统一装订为可翻阅灯箱画廊。"
+  pageTitle="03 二次元 · SISYPHUS"
+>
+  <div class="subhead-stats" slot="meta">
+    <span>漫剪成片 <b>{amvEntries.length}</b></span>
+    <span>画廊图版 <b>{artworks.length}</b></span>
+    <span>板绘 <b>{mediumCounts['板绘']}</b></span>
+    <span>黑白线稿 <b>{mediumCounts['黑白线稿']}</b></span>
+    <span>水彩手绘 <b>{mediumCounts['水彩手绘']}</b></span>
+  </div>
+
+  <!-- 分块一：置顶主打漫剪放映厅（默认静音自动循环，点击开启声音或直接使用控件播放音频） -->
+  {
+    leadAmv && (
+      <section class="screen" aria-label="置顶漫剪放映框">
+        <div class="stage-media" id="leadScreenBox">
+          <video
+            id="leadScreenVideo"
+            src={mediaUrl(leadAmv.previewVideo)}
+            poster={mediaUrl(leadAmv.cover)}
+            autoplay
+            muted
+            loop
+            controls
+            playsinline
+            preload="metadata"
+          />
+        </div>
+        <div class="cap">
+          <h2>《{leadAmv.title}》</h2>
+          <p>
+            原作 {leadAmv.anime} · 曲目 {leadAmv.music}
+          </p>
+          <p>
+            {leadAmv.year} · 时长 {leadAmv.duration ?? '01:07'} · 站内 720p 完整有声成片
+          </p>
+          <div class="cap-bar">
+            <button
+              class="fbtn"
+              id="leadMuteBtn"
+              type="button"
+              aria-pressed="false"
+            >
+              开启声音
+            </button>
+            <span class="screen-hint" id="leadAudioHint">
+              受浏览器自动播放策略默认静音；点击「开启声音」或播放器音量条即可聆听完整曲目
+            </span>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- 分块二：全部漫剪成片（3 块 · 全片含音轨可点击播放声音） -->
+  <section class="subsec" aria-label="漫剪成片分块">
+    <div class="subsec-headbar">
+      <p class="head">AMV SCREENING · 三部漫剪全目录（含音轨 · 点击播放即可出声）</p>
+      <span class="subsec-count">{amvEntries.length} 部 720p 有声成片</span>
+    </div>
+    <div class="amv-grid">
+      {
+        amvEntries.map((entry) => {
+          const d = entry.data;
+          return (
+            <article class="amv-card" id={`amv-${entry.id}`}>
+              <div class="amv-video-box">
+                <video
+                  src={mediaUrl(d.previewVideo)}
+                  poster={mediaUrl(d.cover)}
+                  controls
+                  playsinline
+                  preload="metadata"
+                  data-amv-video
+                  aria-label={`播放漫剪：${d.title}`}
+                />
+              </div>
+              <div class="amv-body">
+                <div class="amv-meta">
+                  {d.anime} · {d.music} · {d.duration ?? 'AMV'}
+                </div>
+                <h3>{d.title}</h3>
+                {d.notes && <p class="amv-notes">{d.notes}</p>}
+                <div class="stack-tags">
+                  {Array.from(new Set([...d.tags, ...d.tools])).map((pill) => (
+                    <span>{pill}</span>
+                  ))}
+                </div>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <!-- 分块三：个人画廊与全屏灯箱（20 幅真实画作） -->
+  <section class="subsec" aria-label="个人绘画作品集与原稿临摹">
+    <div class="subsec-headbar">
+      <p class="head">PLATES GALLERY · 原稿临摹与作品集（点击放大进入灯箱）</p>
+      <span class="subsec-count" id="artCount">显示 {artworks.length} / {artworks.length} 幅画作</span>
+    </div>
+    <div class="filter-bar" id="artFilterBar" style="margin-bottom: 18px;">
+      <button class="fbtn is-active" type="button" data-series="all" aria-pressed="true">
+        全部 <span class="fnum">{artworks.length}</span>
+      </button>
+      {
+        seriesOrder.map((series) => (
+          <button class="fbtn" type="button" data-series={series} aria-pressed="false">
+            {series.replace('作品集 · ', '')} <span class="fnum">{seriesCounts[series] ?? 0}</span>
+          </button>
+        ))
+      }
+    </div>
+    <div class="art-grid" id="artGrid">
+      {
+        artworks.map((entry, idx) => {
+          const d = entry.data;
+          return (
+            <button
+              class="art-card"
+              type="button"
+              id={`art-${entry.id}`}
+              data-art-idx={idx}
+              data-series={d.series ?? '个人作品集'}
+              aria-label={`查看大图：${d.title}`}
+            >
+              <div class="art-thumb">
+                <img src={mediaUrl(d.thumb)} alt={d.title} loading="lazy" />
+              </div>
+              <div class="art-info">
+                <span class="art-title">{d.title}</span>
+                <span class="art-sub">
+                  {d.medium} · {d.date}
+                </span>
+              </div>
+            </button>
+          );
+        })
+      }
+    </div>
+    <p class="fineprint">
+      共收录原稿临摹（4 幅）与个人作品集（16 幅），全站自动生成 800px 缩略图与不超过 2000px 的 WebP 灯箱图双档。
+    </p>
+  </section>
+
+  <!-- 原生灯箱 dialog -->
+  <dialog class="art-lightbox" id="artLightbox" aria-label="画作高清灯箱">
+    <div class="lb-inner">
+      <div class="lb-bar">
+        <span id="lbProgress">1 / {artworks.length}</span>
+        <button class="fbtn" id="lbClose" type="button">关闭 Esc</button>
+      </div>
+      <div class="lb-stage">
+        <img id="lbImg" alt="" hidden />
+      </div>
+      <div class="lb-foot">
+        <div class="lb-caption">
+          <h3 id="lbTitle"></h3>
+          <p id="lbMeta"></p>
+        </div>
+        <div class="lb-actions">
+          <button class="fbtn" id="lbPrev" type="button">上一张</button>
+          <button class="fbtn" id="lbNext" type="button">下一张</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script is:inline define:vars={{ lightboxItems }}>
+    (function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var leadVid = document.getElementById('leadScreenVideo');
+      var leadMuteBtn = document.getElementById('leadMuteBtn');
+      var leadHint = document.getElementById('leadAudioHint');
+      var allVideos = Array.from(document.querySelectorAll('video'));
+
+      // 置顶主打漫剪声音开关
+      function syncLeadMuteUI() {
+        if (!leadVid || !leadMuteBtn) return;
+        var soundOn = !leadVid.muted;
+        leadMuteBtn.classList.toggle('is-active', soundOn);
+        leadMuteBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+        leadMuteBtn.textContent = soundOn ? '声音已开启（点击静音）' : '开启声音';
+        if (leadHint) {
+          leadHint.textContent = soundOn
+            ? '正在播放完整有声成片，也可通过播放器音量滑块微调音量'
+            : '受浏览器自动播放策略默认静音；点击「开启声音」或播放器音量条即可聆听完整曲目';
+        }
+      }
+
+      if (leadVid) {
+        if (reduce) leadVid.pause();
+        if (leadMuteBtn) {
+          leadMuteBtn.addEventListener('click', function () {
+            leadVid.muted = !leadVid.muted;
+            if (!leadVid.muted && leadVid.volume === 0) leadVid.volume = 0.85;
+            if (!leadVid.muted && leadVid.paused) {
+              var p = leadVid.play();
+              if (p && p.catch) p.catch(function () {});
+            }
+            syncLeadMuteUI();
+          });
+        }
+        leadVid.addEventListener('volumechange', syncLeadMuteUI);
+        syncLeadMuteUI();
+      }
+
+      // 互斥播放：同一时间仅保留一个正在播放的视频，避免多段音轨重叠
+      allVideos.forEach(function (v) {
+        v.addEventListener('play', function () {
+          allVideos.forEach(function (other) {
+            if (other !== v && !other.paused) {
+              other.pause();
+            }
+          });
+        });
+      });
+
+      // 支持从主页作品墙带哈希跳转并高亮定位到对应漫剪/画作卡片
+      function highlightAnchor() {
+        var id = location.hash ? location.hash.slice(1) : '';
+        document.querySelectorAll('.is-targeted').forEach(function (el) {
+          el.classList.remove('is-targeted');
+        });
+        if (!id) return;
+        var target = document.getElementById(id);
+        if (target && (target.classList.contains('amv-card') || target.classList.contains('art-card'))) {
+          target.classList.add('is-targeted');
+        }
+      }
+      window.addEventListener('hashchange', highlightAnchor);
+      highlightAnchor();
+
+      // 画廊系列筛选 + 原生灯箱
+      var filterBar = document.getElementById('artFilterBar');
+      var artGrid = document.getElementById('artGrid');
+      var artCount = document.getElementById('artCount');
+      var cards = artGrid ? Array.from(artGrid.querySelectorAll('.art-card')) : [];
+      var visibleIndices = cards.map(function (_, i) { return i; });
+
+      if (filterBar && cards.length) {
+        var btns = filterBar.querySelectorAll('.fbtn');
+        btns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-series') || 'all';
+            btns.forEach(function (b) {
+              var active = b === btn;
+              b.classList.toggle('is-active', active);
+              b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            visibleIndices = [];
+            cards.forEach(function (card, idx) {
+              var series = card.getAttribute('data-series');
+              var show = target === 'all' || series === target;
+              card.hidden = !show;
+              if (show) visibleIndices.push(idx);
+            });
+            if (artCount) {
+              artCount.textContent = '显示 ' + visibleIndices.length + ' / ' + cards.length + ' 幅画作';
+            }
+          });
+        });
+      }
+
+      var dlg = document.getElementById('artLightbox');
+      var lbImg = document.getElementById('lbImg');
+      var lbTitle = document.getElementById('lbTitle');
+      var lbMeta = document.getElementById('lbMeta');
+      var lbProgress = document.getElementById('lbProgress');
+      var lbPrev = document.getElementById('lbPrev');
+      var lbNext = document.getElementById('lbNext');
+      var lbClose = document.getElementById('lbClose');
+      var currentPos = 0;
+
+      function renderSlide(pos) {
+        if (!visibleIndices.length || !Array.isArray(lightboxItems)) return;
+        currentPos = (pos + visibleIndices.length) % visibleIndices.length;
+        var item = lightboxItems[visibleIndices[currentPos]];
+        if (!item) return;
+        lbImg.src = item.fullImage;
+        lbImg.alt = item.title;
+        lbImg.hidden = false;
+        lbTitle.textContent = item.title;
+        lbMeta.textContent =
+          item.series + ' · ' + item.medium + ' · ' + item.date + (item.caption ? ' — ' + item.caption : '');
+        lbProgress.textContent = (currentPos + 1) + ' / ' + visibleIndices.length;
+      }
+
+      cards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          var rawIdx = parseInt(card.getAttribute('data-art-idx') || '0', 10);
+          var pos = visibleIndices.indexOf(rawIdx);
+          renderSlide(pos >= 0 ? pos : 0);
+          if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+        });
+      });
+
+      if (lbPrev) lbPrev.addEventListener('click', function () { renderSlide(currentPos - 1); });
+      if (lbNext) lbNext.addEventListener('click', function () { renderSlide(currentPos + 1); });
+      if (lbClose && dlg) lbClose.addEventListener('click', function () { dlg.close(); });
+      if (dlg) {
+        dlg.addEventListener('click', function (e) {
+          if (e.target === dlg) dlg.close();
+        });
+        dlg.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowLeft') renderSlide(currentPos - 1);
+          else if (e.key === 'ArrowRight') renderSlide(currentPos + 1);
+        });
+      }
+    })();
+  </script>
+</MuseSubpageShell>

@@ -1,0 +1,283 @@
+---
+import { getCollection } from 'astro:content';
+import MuseSubpageShell from '../components/MuseSubpageShell.astro';
+import { YOUTUBE_CHANNEL_URL } from '../config/site';
+import { mediaUrl } from '../utils/media';
+
+const douyinClips = (await getCollection('douyinAi')).sort((a, b) =>
+  a.id.localeCompare(b.id)
+);
+
+const YOUTUBE_VIDEOS = [
+  {
+    ep: 'EP5',
+    videoId: '3fzwywQYL1k',
+    thumb: '/media/yt/ep5.webp',
+    title: '一个人怎么做微产品？AI 写网页 + 口令交付 + 代码自动剪出社媒宣传片完整工作流',
+    date: '2026-11-30',
+    viewsText: '首播更新',
+  },
+  {
+    ep: 'EP4',
+    videoId: 'oRud65T-9PY',
+    thumb: '/media/yt/ep4.webp',
+    title: '跨 AI 总是失忆？我用 GitHub 私有仓库搭了一套零成本个人记忆库',
+    date: '2026-11-25',
+    viewsText: '播放 23',
+  },
+  {
+    ep: 'EP3',
+    videoId: 'jKXVTfoDNw4',
+    thumb: '/media/yt/ep3.webp',
+    title: 'Claude Pro 付了钱卡在 KYC 验证，Google Play 退款成功全记录',
+    date: '2026-11-22',
+    viewsText: '播放 292',
+  },
+  {
+    ep: 'EP2',
+    videoId: '8eugnrFW7tQ',
+    thumb: '/media/yt/ep2.webp',
+    title: '生日网页专题：用 AI 做了个生日网页，真有人下单吗？',
+    date: '2026-11-18',
+    viewsText: '播放 39',
+  },
+  {
+    ep: 'EP1',
+    videoId: 'NvzQ3DUnrGs',
+    thumb: '/media/yt/ep1.webp',
+    title: 'AI 文字转手绘动画实验',
+    date: '2026-11-10',
+    viewsText: '播放 40',
+  },
+  {
+    ep: 'SHORTS',
+    videoId: '0zwdKawXJsA',
+    thumb: '/media/yt/shorts.webp',
+    title: 'YouTube Shorts · 轻量化演示短片',
+    date: '2026-11',
+    viewsText: '播放 200',
+  },
+];
+---
+
+<MuseSubpageShell
+  active="ai"
+  sectionCode="SECTION 02"
+  title="AI 频道"
+  enTitle="Zero Maker & Clips"
+  lead="YouTube「零号造物局」长视频与短片归档，搭配抖音竖屏 AI 微产品实战宣传片；生产环境经 Cloudflare Worker 定时缓存同步并反代封面。"
+  pageTitle="02 AI 频道 · SISYPHUS"
+>
+  <div class="subhead-stats" slot="meta">
+    <span>频道订阅 <b id="aiSubStat">7</b></span>
+    <span>累计播放 <b>580</b></span>
+    <span>长视频与短片 <b id="aiVidStat">{YOUTUBE_VIDEOS.length}</b></span>
+    <span>竖屏实战片 <b>{douyinClips.length}</b></span>
+  </div>
+
+  <!-- 分块一：频道档案台 -->
+  <div class="chan" role="region" aria-label="YouTube 频道状态">
+    <span class="cname">零号造物局</span>
+    <span class="cen">ZERO MAKER</span>
+    <span class="csub">
+      订阅 <b id="chanSubs">7</b> · 累计播放 <b>580</b> · <span id="chanSync">截至 2026-12-03 公开页核查</span>
+    </span>
+    <a
+      class="go"
+      href={YOUTUBE_CHANNEL_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      打开 YouTube 频道
+    </a>
+  </div>
+
+  <!-- 分块二：YouTube 视频目录 -->
+  <section class="subsec" aria-label="YouTube 视频归档">
+    <div class="subsec-headbar">
+      <p class="head">YOUTUBE · 零号造物局视频目录</p>
+      <span class="subsec-count" id="ytSyncBadge">静态快照兜底 · 生产环境自动同步 KV</span>
+    </div>
+    <div id="ytList">
+      {
+        YOUTUBE_VIDEOS.map((v) => (
+          <a
+            class="vrow"
+            href={`https://www.youtube.com/watch?v=${v.videoId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-video-id={v.videoId}
+          >
+            <span class="vthumb" aria-hidden="true">
+              <img src={mediaUrl(v.thumb)} alt={`${v.ep} 视频封面`} loading="lazy" />
+            </span>
+            <span class="ep">{v.ep}</span>
+            <span class="ttl">{v.title}</span>
+            <span class="meta">{v.date} · {v.viewsText}</span>
+            <span class="go">观看</span>
+          </a>
+        ))
+      }
+    </div>
+    <p class="fineprint">
+      YouTube 正片与竖屏宣传短片同步分发至抖音账号；线上部署域名启用 Cloudflare Worker 每 2 小时抓取 KV 缓存，并通过 /api/yt-thumb/:videoId 反代封面。
+    </p>
+  </section>
+
+  <!-- 分块三：抖音竖屏 AI 实战宣传片 -->
+  <section class="subsec" id="douyin" aria-label="抖音 AI 实战竖屏宣传片">
+    <div class="subsec-headbar">
+      <p class="head">DOUYIN · AI 实战与微产品竖屏宣传片（点击画面播放/暂停预览）</p>
+      <span class="subsec-count">{douyinClips.length} 支 720p 竖屏预览</span>
+    </div>
+    <div class="clip-grid">
+      {
+        douyinClips.map((entry) => {
+          const d = entry.data;
+          return (
+            <article class="clip-card" id={`clip-${entry.id}`}>
+              <div
+                class="clip-media"
+                role="button"
+                tabindex="0"
+                aria-label={`播放或暂停 ${d.title} 预览`}
+                data-clip-player
+              >
+                {d.previewVideo ? (
+                  <video
+                    src={mediaUrl(d.previewVideo)}
+                    poster={mediaUrl(d.cover)}
+                    muted
+                    loop
+                    playsinline
+                    preload="metadata"
+                  />
+                ) : (
+                  <img src={mediaUrl(d.cover)} alt={d.title} loading="lazy" />
+                )}
+                <span class="clip-pill" data-clip-state>
+                  点击预览 · {d.duration ?? '00:20'}
+                </span>
+              </div>
+              <div class="clip-body">
+                <div class="clip-top">
+                  <span>{d.topic}</span>
+                  <span>{d.date} · {d.duration}</span>
+                </div>
+                <h3>{d.title}</h3>
+                <p class="clip-summary">{d.summary}</p>
+                {d.tools && d.tools.length > 0 && (
+                  <div class="stack-tags">
+                    {d.tools.map((tool) => <span>{tool}</span>)}
+                  </div>
+                )}
+                {d.projectUrl && (
+                  <a
+                    class="clip-link"
+                    href={d.projectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    查看关联微产品
+                  </a>
+                )}
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // 竖屏宣传片点击播放/暂停（默认静止首帧节省带宽与避免画面干扰，点击即循环预览）
+      document.querySelectorAll('[data-clip-player]').forEach(function (box) {
+        var video = box.querySelector('video');
+        var badge = box.querySelector('[data-clip-state]');
+        if (!video) return;
+        function updateLabel() {
+          if (!badge) return;
+          badge.textContent = video.paused ? '点击预览' : '预览播放中';
+        }
+        function toggle() {
+          if (video.paused) {
+            var p = video.play();
+            if (p && p.catch) p.catch(function () {});
+          } else {
+            video.pause();
+          }
+          updateLabel();
+        }
+        box.addEventListener('click', toggle);
+        box.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggle();
+          }
+        });
+        video.addEventListener('play', updateLabel);
+        video.addEventListener('pause', updateLabel);
+        if (reduce) video.pause();
+      });
+
+      // 支持 URL 锚点高亮定位到具体宣传片卡片
+      function highlightAnchor() {
+        var id = location.hash ? location.hash.slice(1) : '';
+        document.querySelectorAll('.clip-card.is-targeted').forEach(function (el) {
+          el.classList.remove('is-targeted');
+        });
+        if (!id) return;
+        var target = document.getElementById(id);
+        if (target && target.classList.contains('clip-card')) {
+          target.classList.add('is-targeted');
+        }
+      }
+      window.addEventListener('hashchange', highlightAnchor);
+      highlightAnchor();
+
+      // 生产环境静默同步 Worker /api/youtube 与边缘反代封面（本地纯静态预览跳过以防 404）
+      var isLocalStatic =
+        (location.hostname === '127.0.0.1' || location.hostname === 'localhost') &&
+        location.search.indexOf('live=1') === -1;
+      if (isLocalStatic) return;
+
+      fetch('/api/youtube', { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.items) || !data.items.length) return;
+          var subs = document.getElementById('chanSubs');
+          var subStat = document.getElementById('aiSubStat');
+          var vidStat = document.getElementById('aiVidStat');
+          var syncEl = document.getElementById('chanSync');
+          var badge = document.getElementById('ytSyncBadge');
+          if (data.subscriberCount) {
+            if (subs) subs.textContent = String(data.subscriberCount);
+            if (subStat) subStat.textContent = String(data.subscriberCount);
+          }
+          if (data.videoCount && vidStat) vidStat.textContent = String(data.videoCount);
+          if (data.syncedAt && syncEl) {
+            syncEl.textContent = '边缘同步 ' + String(data.syncedAt).slice(0, 16).replace('T', ' ');
+          }
+          if (badge) {
+            badge.textContent = data.stale ? 'Worker 旧快照兜底 (stale)' : 'Worker KV 边缘同步生效';
+          }
+          document.querySelectorAll('#ytList .vrow[data-video-id]').forEach(function (row) {
+            var vid = row.getAttribute('data-video-id');
+            var thumbBox = row.querySelector('.vthumb');
+            if (!vid || !thumbBox) return;
+            var img = document.createElement('img');
+            img.src = '/api/yt-thumb/' + encodeURIComponent(vid);
+            img.alt = '';
+            img.loading = 'lazy';
+            img.onload = function () {
+              thumbBox.textContent = '';
+              thumbBox.appendChild(img);
+            };
+          });
+        })
+        .catch(function () {});
+    })();
+  </script>
+</MuseSubpageShell>
