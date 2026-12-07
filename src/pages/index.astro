@@ -579,24 +579,48 @@ const WORKS_WALL = [
           { d: '2026-11-10', t: 'EP1 手绘动画实验 播放 40' },
         ];
 
+        function renderLogLine(item) {
+          line.innerHTML = '';
+          var ds = document.createElement('span');
+          ds.className = 'd';
+          ds.textContent = item.d;
+          line.appendChild(ds);
+          line.appendChild(document.createTextNode(item.t));
+        }
+
+        function formatSyncTime(iso) {
+          var dt = new Date(iso);
+          if (isNaN(dt.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+          var bj = new Date(dt.getTime() + 8 * 3600 * 1000);
+          return bj.toISOString().slice(0, 16).replace('T', ' ') + ' CST';
+        }
+
         // 若生产环境挂载了 /api/youtube Worker，则静默拉取最新缓存增强显示（本地纯静态预览默认跳过以免产生 404）
         var isLocalStatic =
           (location.hostname === '127.0.0.1' || location.hostname === 'localhost') &&
           location.search.indexOf('live=1') === -1;
+        var idx = 0;
         if (!isLocalStatic) {
           fetch('/api/youtube', { headers: { Accept: 'application/json' } })
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
               if (!data || !Array.isArray(data.items) || !data.items.length) return;
-              if (data.subscriberCount && subsEl) subsEl.textContent = String(data.subscriberCount);
-              if (data.videoCount && vidsEl) vidsEl.textContent = String(data.videoCount);
+              if (data.subscriberCount && subsEl) {
+                subsEl.setAttribute('data-count', String(data.subscriberCount));
+                subsEl.textContent = String(data.subscriberCount);
+              }
+              if (data.videoCount && vidsEl) {
+                vidsEl.setAttribute('data-count', String(data.videoCount));
+                vidsEl.textContent = String(data.videoCount);
+              }
               if (data.syncedAt && syncEl) {
-                var stamp = String(data.syncedAt).slice(0, 16).replace('T', ' ');
-                syncEl.textContent = '边缘同步 ' + stamp + (data.stale ? ' (旧快照兜底)' : ' · KV 缓存');
+                syncEl.textContent = '边缘同步 ' + formatSyncTime(data.syncedAt) + (data.stale ? ' (旧快照兜底)' : ' · KV 缓存');
               }
               LOGS = data.items.slice(0, 6).map(function (it) {
                 return { d: String(it.publishedAt || '').slice(0, 10), t: it.title };
               });
+              idx = 0;
+              if (LOGS.length) renderLogLine(LOGS[0]);
             })
             .catch(function () {});
         }
@@ -607,17 +631,11 @@ const WORKS_WALL = [
           return;
         }
 
-        var idx = 0;
         setInterval(function () {
           line.classList.add('out');
           setTimeout(function () {
             idx = (idx + 1) % LOGS.length;
-            line.innerHTML = '';
-            var ds = document.createElement('span');
-            ds.className = 'd';
-            ds.textContent = LOGS[idx].d;
-            line.appendChild(ds);
-            line.appendChild(document.createTextNode(LOGS[idx].t));
+            renderLogLine(LOGS[idx]);
             line.classList.remove('out');
             line.classList.add('pre');
             void line.offsetWidth;
