@@ -1029,16 +1029,19 @@ function cDraw(t){
     md=Math.exp(-((nx-cmx)**2)/.006)*Math.max(0,1-Math.abs(cmy-.62)*1.6),
     n=vn(nx*7+l*.21,l*.33-t*.22)*.7+vn(nx*16-l*.1,l*.6-t*.4)*.3;
     return top+l*st+(cmy-.5)*16*dep-(e2*.95+md*.45+.05)*n*H*.2*(.55+dep*.7)-e2*H*.07*(1-dep*.4)};
-  const sr0=Math.max(10,Math.min(W,H)*.032);let skD=L-1;for(let l=0;l<L;l++){if(ry(hx,l)-sr0*2-6>cvSafe){skD=l;break}}
+  const sr0=Math.max(10,Math.min(W,H)*.032);let skD=L-1;for(let l=0;l<L;l++){const d=l/L,hi=top+l*st-8-1.45*H*.2*(.55+d*.7)-H*.07*(1-d*.4);if(hi-sr0*2-6>cvSafe){skD=l;break}}
+  let stY=null;
   c.fillStyle='#0C0D0F';c.fillRect(0,0,W,H);
   for(let l=0;l<L;l++){const dep=l/L;c.beginPath();c.moveTo(-2,H+2);
     for(let p=0;p<=P;p++){const nx=p/P;c.lineTo(nx*W,ry(nx,l))}
     c.lineTo(W+2,H+2);c.closePath();c.fillStyle='#0C0D0F';c.fill();
     c.strokeStyle=`rgba(236,232,223,${(.1+dep*.55).toFixed(3)})`;c.lineWidth=1;c.stroke();
-    if(l===skD){const r=Math.max(10,Math.min(W,H)*.032),x=hx*W,y=ry(hx,l)-r+1.5,gr=c.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
-      gr.addColorStop(0,'#F06A4C');gr.addColorStop(1,'#A82A16');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+    if(l===skD)stY=ry(hx,l);
   }
+  if(stY!==null){const r=sr0,x=hx*W;cStoneY=cStoneY==null?stY:cStoneY+(stY-cStoneY)*.12;const y=Math.max(cvSafe+r+4,cStoneY-r+1.5),gr=c.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
+    gr.addColorStop(0,'#F06A4C');gr.addColorStop(1,'#A82A16');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
 }
+let cStoneY=null;
 function cLoop(now){cT+=Math.min(now-(cLast||now),50)/1000;cLast=now;cDraw(cT);craf=requestAnimationFrame(cLoop)}
 function cStart(){cSize();cancelAnimationFrame(craf);cLast=0;if(reduced()){cmx=tmx;cmy=tmy;cDraw(3);return}craf=requestAnimationFrame(cLoop)}
 function cStop(){cancelAnimationFrame(craf);craf=0}
